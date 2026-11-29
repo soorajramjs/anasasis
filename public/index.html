@@ -608,6 +608,13 @@ const DR={
  sevenK:{k:'x.....x...x...',s:'....x......x..',h:'xxxxxxxxxxxxxx'},chaos7:{k:'xx.x..xx.x..x.',s:'..x..x...x..x.',c:'x.............'},
  bdTom:{s:'........X.......',F:'x...x...x...x...'},bdCrashAll:{s:'........X.......',c:'x.x.x.x.x.x.x.x.'},bdSparse:{s:'........X.......'},fourCrash:{k:'x...x...x...x...',s:'....x.......x...',o:'..x...x...x...x.',c:'x...............'},
  polyDr:{s:'........x.......',r:'x...x...x...x...'},
+ dmGroove:{k:'x.xx..x.x.xx..x.',s:'....x.......x...',r:'x.x.x.x.x.x.x.x.'},dmGroove2:{k:'xx..x.xxxx..x.x.',s:'....x.......x...',c:'x.......x.......'},
+ headbang:{k:'x..x..x.x..x....',s:'....X.......X...',c:'x.......x.......'},headbang2:{k:'x.xx....x.xx....',s:'....X.......X...',o:'x...x...x...x...'},
+ dmBlast:{k:'x.x.x.x.x.x.x.x.',s:'.x.x.x.x.x.x.x.x',c:'x...............',r:'x...x...x...x...'},dmBlast2:{k:'x.x.x.x.x.x.x.x.',s:'x.x.x.x.x.x.x.x.',c:'x.......x.......'},
+ dmGravity:{k:'x...x...x...x...',s:'xxxxxxxxxxxxxxxx',c:'x...x...x...x...'},dmGravity2:{k:'x.x.x.x.x.x.x.x.',s:'xxxxxxxxxxxxxxxx',c:'x.......x.......'},
+ dmLock:{s:'....X.......X...',c:'x.......x.......'},dmLock2:{s:'....X.......X...',o:'x...x...x...x...'},
+ dmHalf:{s:'........X.......',c:'x...x...x...x...'},dmHalf2:{s:'........X.......',r:'x.x.x.x.x.x.x.x.',c:'x...............'},
+ dmThrash:{k:'x.x.xxx.x.x.xxx.',s:'..x...x...x...x.',h:'x.x.x.x.x.x.x.x.'},
  five:{k:'x.....x.....x.......',s:'....x.....x.....x...',r:'x.x.x.x.x.x.x.x.x.x.'},five2:{k:'x.........x.........',s:'......x.........x...',r:'x.x.x.x.x.x.x.x.x.x.'},
 };
 const DRV=.8; // drums sit a little lower so guitars come through
@@ -663,9 +670,17 @@ const PART={
  solo(pt,C){const key='solo/'+C.g.id+'/'+C.sec.id;let ph=DNA.parts[key];if(!ph)ph=DNA.parts[key]=genSolo(C.g,rng(DNA.seed*41+hashStr(key)),pt.style||'melodic');
    const ev=ph[C.sb%ph.length][C.p];if(!ev)return;const m=dm(C.r+ev.d,pt.b||64),v=(pt.v||.32)*GV;
    play(pt.i,C.t,m,C.s*ev.l*.95,v,{bendUp:ev.b==='u'});if(pt.harm)play(pt.i,C.t,dm(C.r+ev.d+2,pt.b||64),C.s*ev.l*.95,v*.6,{bendUp:ev.b==='u'});},
+ mriff(pt,C){ // riffs that move: digits = semitones above the root, m = palm-muted root, X = accented root, p = pinch squeal, d = dive, - = hold
+   const rh=pick(pt.r,C,pt),L=rh.length,ix=(C.sb*C.n+C.p)%L,c=rh[ix];if(c==='.'||c==='-')return;let len=1;while(len<16&&rh[(ix+len)%L]==='-')len++;
+   const base=dm(C.r,pt.b||38)+(pt.drop||0);let m=base,vel=pt.v||.34;const o={};if(!pt.single)o.chord=[0,7];
+   if(c==='m'){o.mute=true;}else if(c==='X'){vel*=1.2;}else if(c==='p'){m=base+19;delete o.chord;o.bendUp=true;vel*=.75;len=Math.max(len,2);}
+   else if(c==='d'){o.bend=true;len=Math.max(len,3);vel*=1.15;}else{const off=parseInt(c,36);if(isNaN(off))return;m=base+off;}
+   play(pt.i,C.t,m,C.s*len*.95,vel*GV,o);
+   if(pt.k&&C.drums&&(c==='X'||c==='m'||c==='d'))kick(C.t,c==='m'?.62:.9);
+   if(pt.bass)play(pt.bass,C.t,(c==='p'?base:m)-12,C.s*len*.95,pt.bv||.36,{});},
  sub(pt,C){if(C.p===0)subTone(C.t,dm(C.r,28),C.s*C.n*.98,pt.v||.4);},
 };
-const R=(i,r,o={})=>({t:'riff',i,r,...o}),TR=(i,l,o={})=>({t:'trem',i,l,...o}),BS=(i,r,o={})=>({t:'bass',i,r,...o}),PD=(i,o={})=>({t:'pad',i,...o}),DN=(i,o={})=>({t:'drone',i,...o}),
+const MR=(i,r,o={})=>({t:'mriff',i,r,...o}),R=(i,r,o={})=>({t:'riff',i,r,...o}),TR=(i,l,o={})=>({t:'trem',i,l,...o}),BS=(i,r,o={})=>({t:'bass',i,r,...o}),PD=(i,o={})=>({t:'pad',i,...o}),DN=(i,o={})=>({t:'drone',i,...o}),
  AR=(i,q,o={})=>({t:'arp',i,q,...o}),LD=(i,m,o={})=>({t:'lead',i,m,...o}),CH=(o={})=>({t:'choir',...o}),SAW=(r,o={})=>({t:'saw',r,...o}),FB=(r,o={})=>({t:'fb',r,...o}),
  CHOP=(r,o={})=>({t:'chop',r,...o}),WOB=(rates,o={})=>({t:'wob',rates,...o}),STUT=(r,o={})=>({t:'stut',r,...o}),GANG=at=>({t:'gang',at}),POLY=(i,g,o={})=>({t:'poly',i,g,...o}),SUB=(o={})=>({t:'sub',...o});
 const sec=(id,label,hint,kind,bpm,bars,parts,dr,extra={})=>({id,label,hint,kind,bpm,bars,parts,dr,steps:16,...extra});
@@ -683,13 +698,13 @@ function newDNA(seed){const r=rng(seed*7331+11);DNA.seed=seed;
   DNA.key=[-4,-3,-2,-1,0,0,1,2,3,5][Math.floor(r()*10)];DNA.tempo=[.92,.95,.97,1,1,1.03,1.05,1.08][Math.floor(r()*8)];
   DNA.parts={};DNA.prog={};DNA.theme={};ST.seed=seed%997+1;ST.melSeed=seed%991+1;}
 const keyName=()=>KEYNAMES[((DNA.key%12)+12)%12];
-const ABBR={bm:'BM',abm:'ABM',prog:'PROG',mcore:'MC',hc:'HC',edm:'EDM',dub:'DUB',rock:'ROCK',synth:'SYN',math:'MATH'};
+const ABBR={bm:'BM',abm:'ABM',prog:'PROG',mcore:'MC',hc:'HC',edm:'EDM',dub:'DUB',rock:'ROCK',synth:'SYN',math:'MATH',dm:'DM'};
 function songCode(){if(ST.mode==='voice')return 'VOICE-'+DNA.seed.toString(36).toUpperCase().padStart(4,'0');if(ST.mode==='scratch')return 'SCRATCH-'+DNA.seed.toString(36).toUpperCase().padStart(4,'0');return ST.genres.map(g=>ABBR[g]).join('+')+'-'+DNA.seed.toString(36).toUpperCase().padStart(4,'0')+'-'+Math.round(ST.length/15);}
 function parseCode(code){const m=code.trim().toUpperCase().match(/^([A-Z+]+)-([0-9A-Z]{1,6})(?:-(\d{1,2}))?$/);if(!m)return null;
   const inv=Object.fromEntries(Object.entries(ABBR).map(([k,v])=>[v,k]));const gs=m[1].split('+').map(x=>inv[x]).filter(Boolean);if(!gs.length)return null;
   const seed=parseInt(m[2],36);const len=m[3]?Math.max(4,Math.min(20,+m[3]))*15:ST.length;return {genres:gs.slice(0,3),seed,len};}
 // interval palettes per genre (scale degrees) give each genre its own melodic flavour
-const PAL={bm:[0,1,3,4,5,6,1,0],abm:[0,2,4,7,9,11,7],prog:[0,1,3,5,7,8,4],mcore:[0,2,3,4,5,7],hc:[0,3,5,7,4],edm:[0,2,4,7,9,4],dub:[0,3,5,7,10],rock:[0,2,4,5,7,9],synth:[0,2,4,7,9,11],math:[0,4,7,9,11,14,2]};
+const PAL={bm:[0,1,3,4,5,6,1,0],abm:[0,2,4,7,9,11,7],prog:[0,1,3,5,7,8,4],mcore:[0,2,3,4,5,7],hc:[0,3,5,7,4],edm:[0,2,4,7,9,4],dub:[0,3,5,7,10],rock:[0,2,4,5,7,9],synth:[0,2,4,7,9,11],math:[0,4,7,9,11,14,2],dm:[0,1,3,6,5,1,0,4]};
 function dnaProg(g){if(DNA.prog[g.id])return DNA.prog[g.id];const r=rng(DNA.seed*13+hashStr(g.id));
   if(r()<.45)return DNA.prog[g.id]=g.progs[Math.floor(r()*g.progs.length)];
   const allowed=g.scale===MAJOR?[3,4,5,1,2]:[5,6,3,2,4,1];const p=[0];while(p.length<3){const d=allowed[Math.floor(r()*allowed.length)];if(d!==p[p.length-1])p.push(d);}
@@ -745,9 +760,9 @@ function dnaPool(g,s,pt,base){if(!s||!s.id)return base;const key=g.id+'/'+s.id+'
   // only swap in material of the matching shape
   if(typeof base[0]!==typeof gen[0])return base;
   return gen.concat(base.slice(0,2));}
-/* ======================= the 10 bands ======================= */
+/* ======================= the 11 bands ======================= */
 const GENRES=[
-{id:'bm',name:'Black Metal',desc:'Raw tremolo riffs, blast beats, hypnotic and dissonant',refs:'Burzum · Darkthrone · Havukruunu · Deathspell Omega',hue:215,sat:12,
+{id:'bm',name:'Black Metal',desc:'Raw tremolo riffs, blast beats, hypnotic and dissonant',refs:'Burzum · Darkthrone · Havukruunu · Deathspell Omega · Mayhem · Groza',hue:215,sat:12,
  kit:'acoustic-kit',scale:MINOR,progs:[[0,5,6,4],[0,0,5,6],[0,1,0,6],[0,3,5,4]],wet:.3,lp:6000,main:DIST,lead:DIST,leadTrem:true,fill:'toms',
  sections:[
   sec('intro','Intro','lone riff over a cold drone','intro',190,4,[TR(DIST,[[7,6,4,5],[4,4,3,3],[7,7,9,6]],{ch:null,b:52,v:.3}),DN(PW,{v:.16})],['none','sparse']),
@@ -764,7 +779,7 @@ const GENRES=[
  form:{intro:['intro'],cycle:['riffbreak','blast','hypno','skank','epic','solo','dirge','chaos','blast','epic'],outro:['outro']},
  alias:{drop:'dirge',breakdown:'dirge',solo:'solo',bridge:'hypno',break:'dirge'},words:{verse:'skank',chorus:'epic',bridge:'hypno',inst:['blast','chaos','dirge']}},
 
-{id:'abm',name:'Atmospheric Black Metal',desc:'Tremolo over a drone, crescendos, shoegaze and noir breaks',refs:'Harakiri for the Sky · Drudkh · Alcest · Mgła · White Ward',hue:220,sat:32,
+{id:'abm',name:'Atmospheric Black Metal',desc:'Tremolo over a drone, crescendos, shoegaze and noir breaks',refs:'Harakiri for the Sky · Drudkh · Alcest · Mgła · Eldamar · Agalloch · Summoning',hue:220,sat:32,
  kit:'acoustic-kit',scale:MINOR,progs:[[0,5,2,6],[5,3,0,4],[0,3,5,4]],wet:.6,lp:9000,main:DIST,lead:DIST,leadTrem:true,fill:'toms',
  sections:[
   sec('drone','Drone','pads + clean guitar','intro',150,4,[DN(PW,{v:.32}),PD(STR,{v:.16,vc:[[0,4]]}),AR(CLEAN,[[0,2,4,7,9,7,4,2],[0,4,7,11,9,7,4,2],[7,4,2,0,2,4,7,9]],{rate:2,b:52,echo:true,len:2})],['none','sparse']),
@@ -782,7 +797,7 @@ const GENRES=[
  form:{intro:['drone','build'],cycle:['blast','soar','march','acoustic','solo','gaze','folk','build','soar','noir'],outro:['outro']},
  alias:{drop:'soar',breakdown:'blast',solo:'solo',bridge:'gaze',break:'noir'},words:{verse:'march',chorus:'soar',bridge:'gaze',inst:['blast','noir','folk']}},
 
-{id:'prog',name:'Progressive Metal',desc:'Odd time, djent chugs, shred, ambient cleans',refs:'Jason Richardson · Erra · Invent Animate · Dream Theater · Distant Dream',hue:160,sat:45,
+{id:'prog',name:'Progressive Metal',desc:'Odd time, djent chugs, shred, ambient cleans',refs:'Opeth · Erra · Invent Animate · Dream Theater · Distant Dream · Jason Richardson · Mastodon',hue:160,sat:45,
  kit:'acoustic-kit',scale:PHRYG,progs:[[0,0,3,1],[0,5,3,6],[0,1,5,4]],wet:.22,lp:11000,main:DIST,lead:OD,leadTrem:false,fill:'toms',
  sections:[
   sec('intro','Intro','delayed clean + pad','intro',120,4,[AR(CLEAN,[[7,4,9,2,11,4],[0,7,9,4,11,7]],{rate:3,echo:true,b:64}),PD(PW,{v:.25})],['none','sparse']),
@@ -802,7 +817,7 @@ const GENRES=[
  form:{intro:['intro'],cycle:['groove7','chorus','poly','shred','ambient','tapping','unison','five','chorus','breakdown','djentbd'],outro:['outro']},
  alias:{drop:'breakdown',breakdown:'breakdown',solo:'shred',bridge:'ambient',break:'ambient'},words:{verse:'poly',chorus:'chorus',bridge:'ambient',inst:['shred','breakdown','unison']}},
 
-{id:'mcore',name:'Metalcore',desc:'Chug verses, twin leads, huge choruses, breakdowns',refs:'Parkway Drive · Converge · Bullet for My Valentine · Guilt Trip · Contention',hue:340,sat:70,
+{id:'mcore',name:'Metalcore',desc:'Chug verses, twin leads, huge choruses, breakdowns',refs:'Parkway Drive · Converge · Bullet for My Valentine · Guilt Trip · Contention · Counterparts',hue:340,sat:70,
  kit:'acoustic-kit',scale:MINOR,progs:[[0,5,2,6],[0,3,5,6],[5,3,0,6]],wet:.25,lp:12000,main:DIST,lead:OD,leadTrem:false,fill:'toms',
  sections:[
   sec('intro','Intro','ringing chords','intro',160,4,[R(DIST,['x---------------','x-------x-------'],{ch:true}),PD(PW,{v:.18})],['sparse','halftime']),
@@ -825,7 +840,7 @@ const GENRES=[
  form:{intro:['intro'],cycle:['verse','chorus','verse','harmony','chorus','breakdown','solo','chorus','slam','chaos','openbd','bounce','stutterbd','djentbd','beatdown'],outro:['outro']},
  alias:{drop:'breakdown',breakdown:'breakdown',solo:'solo',bridge:'harmony',break:'beatdown'},words:{verse:'verse',chorus:'chorus',bridge:'harmony',inst:['breakdown','solo','slam','openbd']}},
 
-{id:'hc',name:'Hardcore Punk',desc:'Fast, short, loud: gang shouts, stops, mosh',refs:'Minor Threat · Bad Brains · Black Flag',hue:52,sat:95,
+{id:'hc',name:'Hardcore Punk',desc:'Fast, short, loud: gang shouts, stops, mosh',refs:'Minor Threat · Bad Brains · Black Flag · Arkangel · Congress',hue:52,sat:95,
  kit:'Kit3',scale:MINOR,progs:[[0,3,6,5],[0,6,5,3],[0,5,6,0]],wet:.14,lp:11000,main:OD,lead:OD,leadTrem:false,fill:'snare',
  sections:[
   sec('intro','Count-in','sticks, then go','intro',200,1,[],['countin']),
@@ -841,7 +856,7 @@ const GENRES=[
  form:{intro:['intro'],cycle:['riffbreak','fast','gang','twostep','lead','fast','stops','mosh','gang'],outro:['outro']},
  alias:{drop:'mosh',breakdown:'mosh',solo:'lead',bridge:'twostep',break:'stops'},words:{verse:'fast',chorus:'gang',bridge:'twostep',inst:['mosh','stops','fast']}},
 
-{id:'edm',name:'EDM',desc:'Melodic builds into supersaw, future-bass and heavy drops',refs:'Illenium · Adventure Club · Kuuro',hue:200,sat:85,pump:true,
+{id:'edm',name:'EDM',desc:'Melodic builds into supersaw, future-bass and heavy drops',refs:'Illenium · Adventure Club · Kuuro · Daft Punk · Depeche Mode',hue:200,sat:85,pump:true,
  kit:'Techno',scale:MINOR,progs:[[5,3,0,4],[0,5,3,6],[3,4,5,5]],wet:.35,lp:15000,main:SAWI,lead:SQ,leadTrem:false,fill:'snare',
  sections:[
   sec('intro','Intro','filtered pads + piano','intro',128,8,[PD(PS,{v:.3,lp:900,pump:true}),AR(PNO,[[4,2,4,7],[0,2,4,2]],{rate:4,b:64,v:.4,len:3.5})],['fourSoft','none']),
@@ -859,7 +874,7 @@ const GENRES=[
  form:{intro:['intro','verse'],cycle:['lift','drop','break','verse','lift','future','break','heavy','gtrdrop','bigroom'],outro:['outro']},
  alias:{drop:'drop',breakdown:'heavy',solo:'gtrdrop',bridge:'break',break:'break'},words:{verse:'verse',chorus:'lift',bridge:'break',inst:['drop','future','heavy']}},
 
-{id:'dub',name:'Dubstep',desc:'Heavy wobble drops, riddim, growls, switch-ups',refs:'Excision · Ray Volpe · Crankdat',hue:100,sat:70,bigSnare:true,
+{id:'dub',name:'Dubstep',desc:'Heavy wobble drops, riddim, growls, switch-ups',refs:'Excision · Crankdat · Skream · Svdden Death · Wooli · Burial',hue:100,sat:70,bigSnare:true,
  kit:'Techno',scale:MINOR,progs:[[0,0,5,6],[0,3,0,6],[0,5,0,1]],wet:.3,lp:15000,main:SAWI,lead:SQ,leadTrem:false,fill:'stutter',
  sections:[
   sec('intro','Intro','dark pad + sub','intro',140,8,[PD(PW,{v:.35,vc:[[0,4]]}),SUB({v:.35})],['none','halftime']),
@@ -880,7 +895,7 @@ const GENRES=[
  form:{intro:['intro'],cycle:['drop','riddim','break','growl','double','arcade','brostep','break','trapdrop','melodicdrop'],outro:['outro']},
  alias:{drop:'drop',breakdown:'growl',solo:'arcade',bridge:'break',break:'break'},words:{verse:'verse',chorus:'chorus',bridge:'break',inst:['drop','growl','riddim']}},
 
-{id:'rock',name:'Rock',desc:'Power chords, backbeat, organ, solos',refs:'classic rock bands',hue:28,sat:90,
+{id:'rock',name:'Rock',desc:'Power chords, backbeat, organ, solos',refs:'Led Zeppelin · Van Halen · AC/DC · Deep Purple · Black Sabbath',hue:28,sat:90,
  kit:'acoustic-kit',scale:MAJOR,progs:[[0,3,4,3],[0,4,5,3],[5,3,0,4]],wet:.22,lp:12000,main:OD,lead:OD,leadTrem:false,fill:'toms',
  sections:[
   sec('intro','Intro','riff alone, then band','intro',120,4,[R(OD,['x--x--x-x-------','x-x---x-x-x-----'])],['none','backbeat']),
@@ -896,7 +911,7 @@ const GENRES=[
  form:{intro:['intro'],cycle:['riffbreak','verse','chorus','verse','chorus','acoustic','solo','chorus','blues'],outro:['outro']},
  alias:{drop:'chorus',breakdown:'bridge',solo:'solo',bridge:'bridge',break:'bridge'},words:{verse:'verse',chorus:'chorus',bridge:'bridge',inst:['solo','blues','acoustic']}},
 
-{id:'synth',name:'Synth Pop',desc:'80s drum machine, arpeggios, warm pads, hooks',refs:'80s synth pop',hue:265,sat:80,pump:true,bigSnare:true,
+{id:'synth',name:'Synth Pop',desc:'80s drum machine, arpeggios, warm pads, hooks',refs:'Lana Del Rey · FM-84 · Alphaville · The Midnight · a-ha',hue:265,sat:80,pump:true,bigSnare:true,
  kit:'LINN',scale:MAJOR,progs:[[5,3,0,4],[0,4,5,3],[3,4,2,5]],wet:.42,lp:13000,main:SAWI,lead:SQ,leadTrem:false,fill:'toms',
  sections:[
   sec('intro','Intro','arp fades in','intro',118,4,[AR(SQ,[[0,2,4,7],[0,4,7,9]],{b:64,v:.16,len:.9}),PD(PW,{v:.22})],['none','synth80s']),
@@ -910,7 +925,27 @@ const GENRES=[
  form:{intro:['intro'],cycle:['verse','chorus','verse','chorus','gtrsolo','bridge','chorus'],outro:['outro']},
  alias:{drop:'chorus',breakdown:'bridge',solo:'gtrsolo',bridge:'bridge',break:'bridge'},words:{verse:'verse',chorus:'chorus',bridge:'bridge',inst:['gtrsolo','bridge']}},
 
-{id:'math',name:'Math Rock',desc:'Twinkly tapping, odd meters, stop-start, mathcore chaos',refs:'Tricot · The Dillinger Escape Plan',hue:190,sat:75,
+{id:'dm',name:'Death Metal',desc:'Grooves locked to the kick, chromatic thrash, blasts and gravity blasts, slams',refs:'Gojira · Death · Cryptopsy · Entombed · Deicide · Immolation',hue:12,sat:55,
+ kit:'acoustic-kit',scale:PHRYG,progs:[[0,0,1,0],[0,0,6,5],[0,1,0,6]],wet:.16,lp:8500,main:DIST,lead:OD,leadTrem:false,fill:'toms',
+ sections:[
+  sec('intro','Doom intro','slow, ringing, dissonant chords','intro',120,4,[R(DIST,['x---------------','x-------x-------'],{ch:[0,6]}),BS(BP,['x---------------'],{b:26})],['dmHalf','tomDirge'],{rel:1}),
+  sec('chug','Groove riff','syncopated riff, the kick locks to the guitar','main',120,8,[MR(DIST,['X..X..X.p..X.m.mX..X..X.3-1-0-..','X-.mX-.m3-.1X-.mX-.mX-.m6-5-3-1-','X...p...X.X.m...X...p...1-3-0...','X..m.mX..m.mX.p.X..m.mX..m.m3-1-'],{k:true,bass:BP,b:38})],['dmLock','dmLock2'],{rel:1,prog:[0,0,0,1]}),
+  sec('thrash','Thrash riff','chromatic pedal riff, picked fast','main',180,8,[MR(DIST,['mm1.mm3.mm2.mm1.mm1.mm3.mm6.5.3.','m.m.m.6.m.m.m.5.m.m.m.3.m.1.m.0-','mmmm3-1-mmmm6-5-mmmm3-1-mm1.3.6.','m1m3m1m0m1m3m6m5m1m3m1m0m6m5m3m1'],{single:true,bass:BP,b:38,v:.38})],['dmThrash','thrash'],{rel:1.5,prog:[0,0,1,0]}),
+  sec('blast','Blast','tremolo riff over a full-speed blast','main',240,8,[TR(DIST,[[0,1,0,6],[0,0,1,3],[0,6,5,1]],{b:38}),BS(BP,['x.x.x.x.x.x.x.x.'],{b:26})],['dmBlast','dmBlast2'],{rel:2}),
+  sec('buzz','Chainsaw','buzzing open chords over a d-beat','main',180,8,[MR(DIST,['X-X-X-X-3-3-1-1-X-X-X-X-6-6-5-3-','X-X-1-X-X-X-3-X-X-X-6-5-3-1-0---'],{bass:BP,b:38,v:.34})],['dbeat','skank'],{rel:1.5}),
+  sec('tremolo','Dread','dark, twisting tremolo lines','main',120,8,[TR(DIST,[[0,1,3,1],[6,5,1,0],[0,0,6,5]],{ch:[0,6],b:38}),DN(PW,{v:.12}),BS(BP,['x-------x-------'],{b:26})],['driving','rideBeat'],{rel:1}),
+  sec('slowgroove','Headbang groove','half-time, huge, made for headbanging','slow',120,8,[MR(DIST,['X-----X-m.m.X---3---1---0-----p.','X-----m.X-----m.X--m--X--m--X-p.','X--m--X--m--X-m.X-----3-1-0-----'],{k:true,drop:-2,bass:BP,b:38})],['dmHalf','dmHalf2'],{rel:1,prog:[0,0,1,0]}),
+  sec('solo','Whammy solo','screaming, chaotic lead','main',180,8,[{t:'solo',i:OD,style:'shred',b:64,v:0.3},MR(DIST,['m.m.m.m.m.m.m.m.mmm.mmm.mmm.m.m.'],{single:true,v:.24,b:38})],['dmThrash','thrash'],{rel:1.5}),
+  sec('build','Build','tom avalanche','build',120,1,[R(DIST,['m.m.m.m.mmmmmmmm'],{v:.3,b:38})],null,{roll:'toms'}),
+  sec('slam','Slam','crushing, pitch-dive slams','drop',120,8,[MR(DIST,['X--d....X--d....X..m.mX--d..m.m.','X-----d.X--.m.d.X--d....X--d....'],{k:true,drop:-3,bass:BP,b:38})],['bdHalf','bdTom','bdCrashAll'],{needsBuild:'build',rel:1}),
+  sec('stomp','Stomp','stop-start, every hit lands','drop',120,8,[MR(DIST,['X...X...X..pX...X.X...X.X...X-d.','XX..X...XX..X...X...X...1-3-0...'],{k:true,drop:-2,bass:BP,b:38})],['bdChina','beatdown'],{needsBuild:'build',rel:1}),
+  sec('gravity','Gravity blast','one-handed snare roll, faster than the blast','drop',240,8,[TR(DIST,[[0,1,0,6],[0,0,6,5],[0,3,1,0]],{b:38,v:.3}),BS(BP,['x.x.x.x.x.x.x.x.'],{b:26})],['dmGravity','dmGravity2'],{needsBuild:'build',rel:2}),
+  sec('outro','Outro','one last ringing chord','outro',120,2,[R(DIST,['x---------------'],{ch:[0,6],b:38})],['sparse'],{rel:1}),
+ ],
+ form:{intro:['intro'],cycle:['chug','thrash','blast','buzz','slowgroove','tremolo','solo','slam','chug','blast','stomp','gravity'],outro:['outro']},
+ alias:{drop:'slam',breakdown:'slam',solo:'solo',bridge:'tremolo',break:'slowgroove'},words:{verse:'chug',chorus:'thrash',bridge:'tremolo',inst:['blast','slam','gravity']}},
+
+{id:'math',name:'Math Rock',desc:'Twinkly tapping, odd meters, stop-start, mathcore chaos',refs:'Tricot · The Dillinger Escape Plan · Rorschach · Ion Dissonance · The Tony Danza Tapdance Extravaganza',hue:190,sat:75,
  kit:'acoustic-kit',scale:MAJOR,progs:[[3,4,2,5],[0,3,1,4],[5,4,3,2]],wet:.25,lp:13000,main:OD,lead:CLEAN,leadTrem:false,fill:'flam',
  sections:[
   sec('intro','Intro','lone tapped guitar','intro',140,4,[AR(CLEAN,[[0,4,9,7],[0,7,11,9]],{b:64,v:.22})],['none']),
@@ -985,7 +1020,7 @@ function glue(plan,o={}){ // song glue: 4/8/16-bar phrases, builds for big jumps
       const G=GEN[b.g],s0=secOf(b),bs=s0.needsBuild&&G.S[s0.needsBuild]?G.S[s0.needsBuild]:G.sections.find(x=>x.kind==='build');
       if(bs&&ka!=='intro'){plan.splice(i,0,mk(b.g,bs.id,bs.bars,b.slot?{slot:b.slot+'-build'}:{}));i++;}else b.riser=true;}
   }
-  const homeB=plan.find(b=>/^voice/.test(b.sec))||plan.find(b=>kd(b)==='main')||plan.find(b=>kd(b)!=='stop')||plan[0],home=natBpm(homeB);
+  const homeB=plan.find(b=>/^voice/.test(b.sec))||plan.find(b=>kd(b)==='main')||plan.find(b=>kd(b)!=='stop')||plan[0],home=natBpm(homeB)/(secOf(homeB).rel||1);
   const near=(x,y)=>Math.abs(Math.log(x/y))<.01,rel=x=>RATIOS.some(q=>near(x/home,q));
   let cur=home,changes=0,since=0;
   for(let i=0;i<from;i++){const b=plan[i];if(kd(b)==='stop')continue;if(b.bpmT)cur=b.bpmT;if(b.bridge&&b.bridge.counted)changes++;}
@@ -996,11 +1031,12 @@ function glue(plan,o={}){ // song glue: 4/8/16-bar phrases, builds for big jumps
     const major=['drop','slow','outro'].includes(k)||prev.g!==b.g||since>=16||pk==='intro'||pk==='build';
     let T=cur,counted=false;
     if(/^voice/.test(b.sec))T=home; // your idea always comes back at your tempo
+    else if(secOf(b).rel&&k!=='build'){T=home*secOf(b).rel;while(T>260)T/=2;while(T<60)T*=2;} // a band that sets its own speeds (1x, 1.5x, 2x of its groove)
     else if(k!=='build'&&r!==1&&Math.abs(Math.log(nat/cur))>Math.log(1.1)&&rel(target)){ // half/double feel can happen at any part; real tempo changes only at big moments
       if(feel)T=target;else if(major){if(near(target,home))T=target;else if(changes<maxC&&near(cur,home)){T=target;counted=true;changes++;}}}
     b.bpmT=T;
     if(!near(T,cur)){const q=T/cur;
-      const type=(near(q,2)||near(q,.5))?'feel':pk==='build'?'ramp':(q<1&&(k==='drop'||k==='slow'))?'tapestop':(q<1&&k==='outro')?'ramp':(['hc','bm','mcore'].includes(b.g)&&b.seed%2)?'count':'pivot';
+      const type=(near(q,2)||near(q,.5))?'feel':(q<1&&(k==='drop'||k==='slow'))?'tapestop':pk==='build'?'ramp':(q<1&&k==='outro')?'ramp':(['hc','bm','mcore','dm'].includes(b.g)&&b.seed%2)?'count':'pivot';
       b.bridge={type,from:cur,to:T,counted};cur=T;since=b.bars;}
     else{if(prev.g!==b.g)b.bridge={type:'genre',from:cur,to:cur};since+=b.bars;}}
   for(let i=Math.max(from-1,0);i<plan.length-1;i++){const a=plan[i],nx=plan[i+1],ka=kd(a),kn=kd(nx);delete a.leadIn;
@@ -1331,7 +1367,7 @@ function pressHit(k){
 
 /* ======================= feedback: questions + typed requests ======================= */
 const ALIAS_WORDS={drop:'drop',drops:'drop',breakdown:'breakdown',breakdowns:'breakdown',solo:'solo',bridge:'bridge',break:'break',stop:'stop',build:'build',intro:'intro',outro:'outro',ending:'outro',chorus:'chorus',verse:'verse'};
-const GENRE_WORDS=[['bm',/\bblack metal\b|\bbm\b/],['abm',/atmospheric|atmo|blackgaze|post.?black/],['prog',/\bprog|djent|progressive/],['mcore',/metalcore|core\b/],['hc',/hardcore|punk/],['edm',/\bedm\b|house|future bass|electronic/],['dub',/dubstep|riddim|wobble/],['rock',/\brock\b/],['synth',/synth ?pop|80s|eighties/],['math',/math/]];
+const GENRE_WORDS=[['dm',/death ?metal|\bdm\b|brutal|gojira/],['bm',/\bblack metal\b|\bbm\b/],['abm',/atmospheric|atmo|blackgaze|post.?black/],['prog',/\bprog|djent|progressive/],['mcore',/metalcore|core\b/],['hc',/hardcore|punk/],['edm',/\bedm\b|house|future bass|electronic/],['dub',/dubstep|riddim|wobble/],['rock',/\brock\b/],['synth',/synth ?pop|80s|eighties/],['math',/math/]];
 function snapshot(){HISTORY.push(JSON.stringify({...ST,mode:undefined,dnaSeed:DNA.seed}));if(HISTORY.length>40)HISTORY.shift();}
 function applyChanges(changes,src){
   if(!changes.length)return false;snapshot();
@@ -1690,14 +1726,16 @@ function autoGenre(v,text){ // pick the band from the feel of what you recorded 
   const dark=/\b(dark|death|cold|night|blood|fire|rage|grave|alone|pain|black|storm|kill|hate|lost|fall|burn|scream|broken)\b/i.test(text||''),bright=/\b(love|sun|dance|happy|summer|light|smile|party|shine|baby|dream|home|together)\b/i.test(text||'');
   const bpm=v?v.bpm:(dark?160:120),minor=v&&v.key?v.key.mode==='minor':!bright,dens=v&&v.hasDrums?v.drums.filter(Boolean).length/v.steps:0,kicks=v?v.drums.filter(d=>d==='k').length:0;
   let g,why;
-  if(v&&v.hasDrums&&dens>.45&&bpm>=150){g=minor?'bm':'hc';why='a fast, busy beat';}
+  const gory=/\b(death|grave|blood|rot|rotting|corpse|decay|flesh|gore|plague|kill|bone|bones|grind)\b/i.test(text||''),kickHeavy=v&&v.hasDrums&&kicks>v.drums.filter(d=>d==='s').length*1.5;
+  if(gory&&minor&&(!v||bpm>=100)){g='dm';why='dark, gory words';}
+  else if(v&&v.hasDrums&&dens>.45&&bpm>=150){g=minor?(kickHeavy?'dm':'bm'):'hc';why=kickHeavy&&minor?'a fast beat full of kicks':'a fast, busy beat';}
   else if(bpm>=150){g=minor?'mcore':'hc';why='a fast tempo';}
   else if(v&&v.hasDrums&&isFourFloor(v)&&bpm>=112&&bpm<=136){g='edm';why='a steady four-on-the-floor kick';}
   else if(bpm>=130){g=minor?'mcore':'rock';why='an energetic tempo';}
   else if(v&&v.hasDrums&&bpm<=95&&kicks<=v.steps/16*2){g='dub';why='a slow, heavy half-time feel';}
   else if(v&&!v.hasDrums){g=minor?'abm':'synth';why='a melody without a beat';}
   else if(!v){g=dark?'mcore':bright?'synth':'rock';why='the mood of your words';}
-  else{g=minor?(dark?'mcore':'prog'):(bright?'synth':'rock');why='a mid-tempo groove';}
+  else{g=minor?(kickHeavy&&dark?'dm':dark?'mcore':'prog'):(bright?'synth':'rock');why=minor&&kickHeavy&&dark?'a heavy, kick-driven groove':'a mid-tempo groove';}
   const extra=[v&&v.key?`${v.key.mode} key`:'',dark?'dark words':bright?'bright words':''].filter(Boolean).join(', ');
   return {g,why:why+(extra?', '+extra:'')};}
 function humToSyls(text,humNotes,span){ // put your words on the notes you hummed
@@ -1705,7 +1743,7 @@ function humToSyls(text,humNotes,span){ // put your words on the notes you humme
   if(m>=n){syls.forEach((sy,k)=>{const nt=humNotes[Math.floor(k*m/n)],nx=humNotes[Math.floor((k+1)*m/n)];sy.s=nt.step;sy.d=Math.max(1,(nx?nx.step:Math.min(span,nt.step+nt.len))-nt.step);sy.deg=nt.deg-14;});}
   else{const first=humNotes[0].step,len=Math.max(n,span-first-1);syls.forEach((sy,k)=>{const st=first+Math.floor(k*len/n);let cur=humNotes[0];humNotes.forEach(h=>{if(h.step<=st)cur=h;});sy.s=st;sy.d=Math.max(1,Math.floor(len/n));sy.deg=cur.deg-14;});}
   syls.forEach(sy=>sy.id=SYLID++);return syls;}
-const PARTNER={bm:'abm',abm:'bm',prog:'math',mcore:'edm',hc:'rock',edm:'dub',dub:'edm',rock:'hc',synth:'edm',math:'prog'};
+const PARTNER={bm:'abm',abm:'bm',prog:'math',mcore:'edm',hc:'rock',edm:'dub',dub:'edm',rock:'hc',synth:'edm',math:'prog',dm:'mcore'};
 function pickPartner(A,v,text){ // the second genre that best suits this idea's drops
   const dark=/\b(dark|death|cold|night|blood|fire|rage|grave|alone|pain|black|storm|hate|burn|scream|broken)\b/i.test(text||''),bright=/\b(love|sun|dance|happy|summer|light|smile|party|shine|dream)\b/i.test(text||'');
   const tuneful=v&&v.notes.length>=4,mid=v&&v.bpm>=112&&v.bpm<=136,minor=!(v&&v.key&&v.key.mode==='major');
@@ -1854,6 +1892,7 @@ const TITLE={bm:[['Frost','Ash','Hollow','Grave','Winter','Iron','Black'],['Thro
  prog:[['Fractal','Prism','Orbit','Parallax','Vector','Lucid'],['Mind','Theory','Machine','Signal','Dream','Code']],mcore:[['Broken','Rising','Fallen','Never','Wolves','Ashes'],['Again','Within','Forever','Today','Tomorrow','Alone']],
  hc:[['No','Out','Straight','Last','Fed','Bad'],['Rules','Justice','Edge','Chance','Up','Blood']],edm:[['Neon','Golden','Electric','Endless','Falling','Wild'],['Hearts','Skies','Summer','Lights','Waves','Nights']],
  dub:[['Bass','Mega','Robo','Riddim','Toxic','Gravity'],['Quake','Monster','Overload','Drop','Machine','Riot']],rock:[['Highway','Midnight','Rebel','Electric','Stone','Thunder'],['Road','Fire','Heart','Night','Ride','Soul']],
+ dm:[['Rotting','Vile','Abyssal','Severed','Putrid','Iron'],['Flesh','Altar','Gods','Decay','Throne','Plague']],
  synth:[['Neon','Crystal','Midnight','Velvet','Digital','Starlight'],['Love','City','Dreams','Romance','Drive','Heart']],math:[['Seven','Prime','Origami','Tangent','Clockwork','Paper'],['Birds','Angles','Rooms','Lanterns','Steps','Rivers']]};
 function songTitle(gid,seed){const r=rng(seed),L=TITLE[gid]||TITLE.rock;return L[0][Math.floor(r()*L[0].length)]+' '+L[1][Math.floor(r()*L[1].length)];}
 const TOUR={active:false,step:0,band:null,hits:0,title:'',len:0};

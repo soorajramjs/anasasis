@@ -5,7 +5,7 @@
 ## What it does
 
 - **Sing it** (main screen): record up to 15 seconds of humming and/or beatboxing. The app finds your beats, notes, tempo and key, picks a band that fits (or you choose), and builds a ~1–1.5 minute song around your idea. Optional lyrics are sung on the notes you hummed.
-- **Play live**: lead a band in 10 genres, steer it with song-part pads, fills and stops.
+- **Play live**: lead a band in 11 genres, steer it with song-part pads, fills and stops.
 - **From scratch**: every song part from every genre in one place; arrange your own song.
 - **Change it**: plain-language requests ("faster and darker", "add a breakdown after the chorus") and quick questions.
 - **Fine-tune** (optional, bottom of the page): key, tempo, mix, guitar tone, shareable song code.

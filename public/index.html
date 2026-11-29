@@ -52,6 +52,8 @@ html,body{margin:0;background:#efe6d4;color:var(--ink)}
 .spad em{font-style:normal;font-family:var(--mono);font-size:10px;opacity:.75}
 .spad:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .vrecrow{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.vup{cursor:pointer}.vup input{display:none}
+.vtip{margin-top:12px;font-size:13px;line-height:1.45;background:#fff;border:2px solid var(--ink);border-radius:10px;padding:9px 12px}.vtip b{font-family:var(--ui);font-weight:800}
 .vrec{width:170px;height:170px;border-radius:50%;border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);background:#ff3b3b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .vrec b{font-family:var(--head);font-weight:900;font-size:32px;text-transform:uppercase}.vrec small{font-size:12px;font-weight:600}
 .vrec.on{background:var(--ink);animation:qblink .8s steps(2) infinite}
@@ -346,7 +348,8 @@ footer{text-align:center;font-weight:600;font-size:13px;padding:6px 16px 30px}
   <div class="step"><span class="n">01</span><h2>Sing it</h2></div>
   <p class="hint">Hum a tune, beatbox a beat ("boom", "ts", "ka"), or both. Up to 15 seconds. That's all you need.</p>
   <div class="vrecrow"><button class="vrec" id="vRec"><b>● Record</b><small>tap to start · tap to stop</small></button>
-    <div class="vmeter"><div id="vLevel"></div></div><span id="vTime">0.0s / 15s</span><button class="pill" id="vDemo">♪ Try a demo recording</button><span id="vAi" style="font-family:var(--mono);font-size:12px;flex-basis:100%"></span></div>
+    <div class="vmeter"><div id="vLevel"></div></div><span id="vTime">0.0s / 15s</span><button class="pill" id="vDemo">♪ Try a demo recording</button><label class="pill vup" id="vUpBtn">⇪ Upload a recording<input type="file" id="vFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.aac,.webm,.flac"></label><span id="vAi" style="font-family:var(--mono);font-size:12px;flex-basis:100%"></span></div>
+  <div class="vtip"><b>Uploading?</b> Use a clip of <b>just your voice</b>, humming or beatboxing, <b>15 seconds or less</b>. Anasasis only picks up one tune line and simple beats. A clip with music, other voices or background noise will make it hear the wrong notes, so the song won't match. Longer clips: only the first 15 seconds are used.</div>
   <div class="notice" id="vMsg"></div>
   <details class="vlyr" id="vLyr"><summary>✎ Got words? Add your lyrics <small>optional: they're sung to your tune</small></summary><div id="vLyrBody"></div></details>
   <div id="vResult" hidden>
@@ -976,13 +979,13 @@ function snapRatio(x){let best=1,e=1e9;for(const q of RATIOS){const d=Math.abs(M
 function glue(plan,o={}){ // song glue: 4/8/16-bar phrases, builds for big jumps, a planned tempo journey with bridges, chords that lead in
   if(!plan.length)return plan;const from=o.from||0,maxC=o.maxChanges==null?3:o.maxChanges,kd=b=>secOf(b).kind;
   if(o.structure!==false){
-    for(let i=from;i<plan.length;i++){const b=plan[i];if(['main','calm','slow','drop'].includes(kd(b))&&!b.lyr&&b.sec!=='voice'&&!b.user)b.bars=Math.max(4,Math.round(b.bars/4)*4);}
+    for(let i=from;i<plan.length;i++){const b=plan[i];if(['main','calm','slow','drop'].includes(kd(b))&&!b.lyr&&!/^voice/.test(b.sec)&&!b.user)b.bars=Math.max(4,Math.round(b.bars/4)*4);}
     for(let i=Math.max(from,1);i<plan.length;i++){const a=plan[i-1],b=plan[i],ka=kd(a),kb=kd(b);delete b.riser;
-      if(ka==='build'||ka==='stop'||kb==='stop'||(NRG[kb]||3)-(NRG[ka]||3)<2)continue;
+      if(ka==='build'||kb==='build'||ka==='stop'||kb==='stop'||(NRG[kb]||3)-(NRG[ka]||3)<2)continue;
       const G=GEN[b.g],s0=secOf(b),bs=s0.needsBuild&&G.S[s0.needsBuild]?G.S[s0.needsBuild]:G.sections.find(x=>x.kind==='build');
       if(bs&&ka!=='intro'){plan.splice(i,0,mk(b.g,bs.id,bs.bars,b.slot?{slot:b.slot+'-build'}:{}));i++;}else b.riser=true;}
   }
-  const homeB=plan.find(b=>b.sec==='voice')||plan.find(b=>kd(b)==='main')||plan.find(b=>kd(b)!=='stop')||plan[0],home=natBpm(homeB);
+  const homeB=plan.find(b=>/^voice/.test(b.sec))||plan.find(b=>kd(b)==='main')||plan.find(b=>kd(b)!=='stop')||plan[0],home=natBpm(homeB);
   const near=(x,y)=>Math.abs(Math.log(x/y))<.01,rel=x=>RATIOS.some(q=>near(x/home,q));
   let cur=home,changes=0,since=0;
   for(let i=0;i<from;i++){const b=plan[i];if(kd(b)==='stop')continue;if(b.bpmT)cur=b.bpmT;if(b.bridge&&b.bridge.counted)changes++;}
@@ -992,7 +995,7 @@ function glue(plan,o={}){ // song glue: 4/8/16-bar phrases, builds for big jumps
     const r=snapRatio(nat/cur),target=cur*r,feel=r===.5||r===2;
     const major=['drop','slow','outro'].includes(k)||prev.g!==b.g||since>=16||pk==='intro'||pk==='build';
     let T=cur,counted=false;
-    if(b.sec==='voice')T=home; // your idea always comes back at your tempo
+    if(/^voice/.test(b.sec))T=home; // your idea always comes back at your tempo
     else if(k!=='build'&&r!==1&&Math.abs(Math.log(nat/cur))>Math.log(1.1)&&rel(target)){ // half/double feel can happen at any part; real tempo changes only at big moments
       if(feel)T=target;else if(major){if(near(target,home))T=target;else if(changes<maxC&&near(cur,home)){T=target;counted=true;changes++;}}}
     b.bpmT=T;
@@ -1001,7 +1004,7 @@ function glue(plan,o={}){ // song glue: 4/8/16-bar phrases, builds for big jumps
       b.bridge={type,from:cur,to:T,counted};cur=T;since=b.bars;}
     else{if(prev.g!==b.g)b.bridge={type:'genre',from:cur,to:cur};since+=b.bars;}}
   for(let i=Math.max(from-1,0);i<plan.length-1;i++){const a=plan[i],nx=plan[i+1],ka=kd(a),kn=kd(nx);delete a.leadIn;
-    if(ka==='stop'||kn==='stop'||a.sec==='voice'||a.sec==='v_introVoice')continue;
+    if(ka==='stop'||kn==='stop'||/^voice/.test(a.sec))continue;
     if((kn!==ka&&(kn==='main'||kn==='drop'))||(nx.role==='chorus'&&a.role!=='chorus')||nx.g!==a.g)a.leadIn=curScale(GEN[a.g])===MAJOR?4:6;}
   delete plan[plan.length-1].leadIn;
   return plan;}
@@ -1435,14 +1438,14 @@ function renderTimeline(){
 let REPL=null;
 function blockStart(i){let t=0;for(let k=0;k<i;k++)t+=blockDur(PLAN[k]);return t;}
 function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),2200);}
-const SLOT_NAME={intro:'the intro',drop1:'the first drop',drop2:'the second drop',solo:'the solo',outro:'the ending',idea1:'your idea (backing band)',idea2:'your idea, second time (backing band)'};
+const SLOT_NAME={intro:'the intro',drop1:'the first drop',drop2:'the second drop',solo:'the solo',outro:'the ending',idea1:'the verse',idea2:'the second verse'};
 document.addEventListener('click',e=>{const tb=e.target.closest&&e.target.closest('.tb');if(!tb)return;const i=+tb.dataset.i,b=PLAN[i];if(!b)return;
   if(ST.mode==='voice'&&b.slot){const slot=b.slot.replace('-build','');REPL={slot,i:PLAN.findIndex(x=>x.slot===slot)};
     $('replTitle').textContent=`Replace ${SLOT_NAME[slot]||'this part'}?`;$('replSub').textContent=slot.startsWith('idea')?'Your beat and tune stay; the band behind them plays something different.':`Now: ${secOf(PLAN[REPL.i]).label} (${GEN[PLAN[REPL.i].g].name}). You'll get a different one.`;$('replPop').hidden=false;}
   else{const t=blockStart(i);if(E.playing){stopTransport();playWhenReady(t);}else{E.seekPos=t;updateClock(t);}}});
 $('replNo').onclick=()=>{$('replPop').hidden=true;REPL=null;};
 $('replYes').onclick=()=>{if(!REPL)return;const {slot}=REPL,was=E.playing;$('replPop').hidden=true;VS.alt[slot]=(VS.alt[slot]||0)+1;if(was)stopTransport();rebuild();
-  const ni=PLAN.findIndex(x=>x.slot===slot),nb=PLAN[ni];toast(slot.startsWith('idea')?'New backing band for your idea':`Swapped in: ${secOf(nb).label} (${GEN[nb.g].name})`);REPL=null;if(was)playWhenReady(blockStart(Math.max(0,ni-(PLAN[ni-1]&&PLAN[ni-1].slot===slot+'-build'?1:0))));};
+  const ni=PLAN.findIndex(x=>x.slot===slot),nb=PLAN[ni];toast(slot.startsWith('idea')?'New band part behind your tune':`Swapped in: ${secOf(nb).label} (${GEN[nb.g].name})`);REPL=null;if(was)playWhenReady(blockStart(Math.max(0,ni-(PLAN[ni-1]&&PLAN[ni-1].slot===slot+'-build'?1:0))));};
 let SEEKING=false;
 function updateClock(el){const tot=planDur(PLAN);$('clock').textContent=`${fmt(el||0)} / ${fmt(tot)}`;if(!SEEKING&&$('seek'))$('seek').value=tot?Math.round(Math.min(1,(el||0)/tot)*1000):0;
   const ph=$('playhead');if(ph&&el!=null)ph.style.left=Math.min(100,el/tot*100)+'%';}
@@ -1499,7 +1502,7 @@ function applyModeUI(){const m=ST.mode;document.querySelectorAll('.tab').forEach
   const tl=document.querySelector('.timeline-wrap');if(!TLHOME)TLHOME=tl.parentElement;if(m==='voice')$('vPlanSlot').appendChild(tl);else if(tl.parentElement!==TLHOME)TLHOME.appendChild(tl);
   if(m==='voice')setTimeout(warmModel,50);}
 function renderVoiceSong(){const has=PLAN.length>0;$('vSong').hidden=!has;if(!has)return;const g=GEN[VS.genre],gb=VS.partner?GEN[VS.partner]:null;
-  $('vPick').innerHTML=`Your band: <b>${g.name}${gb?' × '+gb.name:''}</b><br>${VS.userGenre?'You picked '+g.name+'.':'Picked for you because of '+VS.why+'.'}${gb?` ${g.name} plays your idea, ${gb.name} brings the drops.`:''} ${fmt(planDur(PLAN))} song. <span style="opacity:.7">Tap any part of the song below to swap it.</span>`;
+  $('vPick').innerHTML=`Your band: <b>${g.name}${gb?' × '+gb.name:''}</b><br>${VS.userGenre?'You picked '+g.name+'.':'Picked for you because of '+VS.why+'.'}${gb?` ${g.name} plays your verses, ${gb.name} brings the drops.`:''} ${fmt(planDur(PLAN))} song. <span style="opacity:.7">Tap any part of the song below to swap it.</span>`;
   $('vSingle').checked=!!VS.single;renderVGenres();}
 document.querySelectorAll('.tab').forEach(tb=>tb.onclick=()=>{if(E.playing)stopTransport();ST.mode=tb.dataset.mode;applyModeUI();rebuild();renderPads();});
 $('len').oninput=()=>{ST.length=+$('len').value;$('lenVal').textContent=fmt(ST.length);};
@@ -1717,7 +1720,6 @@ function slotOptions(A,B,mainA){ // every part of a sung song has alternatives y
   const vm=(i,v)=>tune?[{t:'vmel',i,v}]:[],vb=(G,base)=>beat&&!base.dr?[{t:'vbeat'}]:[];
   const bassPt=(mainA.parts.find(pt=>pt.t==='bass')||{i:'electric_bass_finger'});
   const intro=[A.S[A.form.intro[0]]];
-  if(VS.buf&&VOICE&&VOICE.per){const lb=VOICE.steps/16;intro.unshift(sec('v_introVoice','Intro: your voice','your own recording, then the band joins','intro',bpm,Math.min(4,lb>=2?lb:2),[{t:'vrec',v:.9},PD(PW,{v:.14})],null));}
   if(tune)intro.push(sec('v_introHum','Intro: your tune','your tune on soft bells + pad','intro',bpm,4,[PD(PW,{v:.22}),{t:'vmel',i:'vibraphone',v:.34}],null));
   if(beat)intro.push(sec('v_introBeat','Intro: your beat','just your beat and a bass line','intro',bpm,4,[{t:'vbeat'},BS(bassPt.i,['x.......x.......'],{v:.36})],null));
   {const bi=cloneSec(A,B.S[B.form.intro[0]],'vi_'+B.id,[],bpm);bi.label='Intro ('+B.name+')';intro.push(bi);}
@@ -1743,10 +1745,7 @@ function voiceToSong(){
     const nd={deg:oct*7+bi,len:n.len};(VOICE.notesAt[n.step]=VOICE.notesAt[n.step]||[]).push(nd);humNotes.push({...nd,step:n.step});});
   humNotes.sort((a,b)=>a.step-b.step);
   const st=lyr?parseLyrics(lyr):[];const sing=st.length>0;
-  const bars=VOICE.steps/16;let riffDone=false;const band=main.parts.filter(pt=>['bass','pad','drone','riff','trem','arp'].includes(pt.t)).map(pt=>{
-    if(pt.t==='bass')return {t:'vbass',i:pt.i,b:pt.b,v:(pt.v||.38)*.85}; // bass locks to your notes and kicks
-    if(pt.t==='riff'&&VOICE.hasDrums){if(riffDone)return null;riffDone=true;return {t:'vriff',i:pt.i,b:pt.b,v:(pt.v||.34)*.85};} // guitar hits where you hit
-    return {...pt,v:(pt.v||.3)*.75};}).filter(Boolean);
+  const bars=VOICE.steps/16;
   { // harmony from your hum: for each bar (half-bar for a 1-bar idea) pick the chord that contains the notes you held longest
     const L=bars>=2?16:8,nC=Math.max(1,VOICE.steps/L),prog=[],dim=VOICE.key&&VOICE.key.mode==='major'?6:1;let prev=0;
     for(let c=0;c<nC;c++){const ns=humNotes.filter(h=>h.step>=c*L&&h.step<(c+1)*L);if(!ns.length){prog.push(prev);continue;}
@@ -1754,14 +1753,21 @@ function voiceToSong(){
         if(c===0&&r===0)sc0+=.6;if(r===prev)sc0+=.2;if(r===dim)sc0-=1;if(sc0>bs){bs=sc0;br=r;}}
       prog.push(br);prev=br;}
     VOICE.prog=prog;VOICE.progL=L;}
-  const vsec=sec('voice','Your idea','your beat + your tune','main',main.bpm,Math.max(2,bars),[...band,{t:'vbeat'},...(VOICE.hasTune&&!sing?[{t:'vmel',i:g.lead,v:.42}]:[])],VOICE.hasDrums?null:main.dr);
-  vsec.parts.forEach((pt,i)=>pt._i=i);g.S.voice=vsec;
+  // your idea becomes real verses: the band's own verse parts and groove, playing your chords, your tune on top, your kick/snare in the groove
+  const mains=g.sections.filter(x=>x.kind==='main'&&(x.steps||16)===16);if(!mains.length)mains.push(main);
+  const calmV=g.sections.find(x=>x.kind==='calm'&&(x.steps||16)===16);
+  const verse=(id,label,base,soft)=>{const parts=base.parts.filter(pt=>!['lead','solo'].includes(pt.t)&&!(pt.t==='trem'&&pt.ch===null)).map(pt=>({...pt,k:false,v:(pt.v||.3)*(soft?.8:1)}));
+    if(VOICE.hasTune&&!sing)parts.push({t:'vmel',i:g.lead,v:.44});if(VOICE.hasDrums)parts.push({t:'vgroove',dr:base.dr||main.dr});
+    const x=sec(id,label,'the band plays your tune and chords','main',main.bpm,4,parts,VOICE.hasDrums?null:(base.dr||main.dr));x.parts.forEach((pt,i)=>pt._i=i);g.S[id]=x;return x;};
+  verse('voice','Verse: your tune',mains[(VS.alt.idea1||0)%mains.length]);
+  const v2pool=[...mains.slice(1),...(calmV?[calmV]:[]),mains[0]];verse('voice2','Verse 2: your tune',v2pool[(VS.alt.idea2||0)%v2pool.length],true);
   const O=slotOptions(g,GB,main);
   SEEDC=1;const plan=[];const add=(G,x,bars0,extra)=>{if(x.needsBuild&&G.S[x.needsBuild])plan.push(mk(G.id,x.needsBuild,G.S[x.needsBuild].bars,{slot:extra.slot+'-build'}));plan.push(mk(G.id,x.id,bars0,extra));};
-  const io=O.intro[0].sec.id==='v_introVoice'?O.intro[(VS.alt.intro||0)%O.intro.length]:pickOpt(O.intro,'intro');add(io.G,io.sec,Math.min(4,io.sec.bars),{slot:'intro'});
-  const rep=Math.max(4,bars*2);const idea=(slot)=>plan.push(mk(g.id,'voice',rep,{slot,lyrRole:'verse',seed:(DNA.seed*7+(VS.alt[slot]||0)*97+slot.length*13)%997}));
-  idea('idea1');let d1=pickOpt(O.drops,'drop1');add(d1.G,d1.sec,8,{slot:'drop1',lyrRole:'chorus'});
-  idea('idea2');const so=pickOpt(O.solos,'solo');if(so)add(so.G,so.sec,4,{slot:'solo'});
+  const io=pickOpt(O.intro,'intro');add(io.G,io.sec,Math.min(4,io.sec.bars),{slot:'intro'});
+  const v1=bars>=3?bars*2:8,v2=bars>=3?bars:4; // whole loops of your idea, on the 4/8-bar grid
+  const idea=(slot,id,len)=>plan.push(mk(g.id,id,len,{slot,lyrRole:'verse',seed:(DNA.seed*7+(VS.alt[slot]||0)*97+slot.length*13)%997}));
+  idea('idea1','voice',v1);let d1=pickOpt(O.drops,'drop1');add(d1.G,d1.sec,8,{slot:'drop1',lyrRole:'chorus'});
+  idea('idea2','voice2',v2);const so=pickOpt(O.solos,'solo');if(so)add(so.G,so.sec,4,{slot:'solo'});
   const d2=pickOpt(O.drops,'drop2',1);add(d2.G,d2.sec,8,{slot:'drop2',lyrRole:'chorus'});
   const oo=pickOpt(O.outros,'outro');add(oo.G,oo.sec,Math.min(4,oo.sec.bars),{slot:'outro'});
   if(sing){const verses=st.filter(x=>x.role!=='chorus'),chorus=st.find(x=>x.role==='chorus')||st[st.length-1];let vi=0;
@@ -1773,14 +1779,10 @@ function voiceToSong(){
   VS.plan=plan;
 }
 PART.vbeat=(pt,C)=>{if(!VOICE||!C.drums)return;const h=VOICE.drums[(C.sb*C.n+C.p)%VOICE.steps];if(!h)return;if(h==='k')kick(C.t,.95*DRV);else if(h==='s')snare(C.t,.8*DRV);else hat(C.t,.4*DRV);};
-PART.vbass=(pt,C)=>{if(!VOICE)return;const N=VOICE.steps,st=(C.sb*C.n+C.p)%N,has=x=>VOICE.notesAt&&VOICE.notesAt[x]&&VOICE.notesAt[x].length;
-  if(!(C.p===0||VOICE.drums[st]==='k'||has(st)))return;let len=1;while(len<8){const x=(st+len)%N;if(VOICE.drums[x]==='k'||has(x)||(C.p+len)%C.n===0)break;len++;}
-  play(pt.i,C.t,dm(C.r,pt.b||28),C.s*len*.92,pt.v||.36,{});};
-PART.vriff=(pt,C)=>{if(!VOICE)return;const N=VOICE.steps,st=(C.sb*C.n+C.p)%N,h=VOICE.drums[st];if(h!=='k'&&h!=='s')return;let len=1;while(len<6&&!VOICE.drums[(st+len)%N])len++;
-  play(pt.i,C.t,dm(C.r,pt.b||40),C.s*Math.min(len,4)*.95,(h==='s'?1.1:1)*(pt.v||.32)*GV,{mute:len<2,chord:[0,7]});};
-PART.vrec=(pt,C)=>{if(!VOICE||!VS.buf||!VOICE.per)return;const N=VOICE.steps;if((C.sb*C.n+C.p)%N)return; // your own recording, lined up to the beat
-  const src=ctx.createBufferSource(),gn=ctx.createGain(),rate=VOICE.per/C.s,len=Math.min(N*VOICE.per,VS.buf.duration-VOICE.t0),v=pt.v||.9,end=C.t+len/rate;
-  src.buffer=VS.buf;src.playbackRate.value=rate;gn.gain.setValueAtTime(v,C.t);gn.gain.setValueAtTime(v,Math.max(C.t,end-.04));gn.gain.linearRampToValueAtTime(0,end);src.connect(gn);gn.connect(master);src.start(C.t,Math.max(0,VOICE.t0),len);};
+PART.vgroove=(pt,C)=>{if(!C.drums||!VOICE)return;const nm=pt.dr||[],name=nm.length?nm[((C.seed+Math.floor(C.sb/4))%nm.length+nm.length)%nm.length]:null,pat=(name&&DR[name])||{};
+  for(const ln of ['h','o','r','c','T','M','F']){const str=pat[ln];if(!str)continue;const ch=str[C.p%str.length];if(ch!=='.')LANE[ln](C.t,ch==='X'?1.15:ch==='g'?.32:.8);}
+  const h=VOICE.drums[(C.sb*C.n+C.p)%VOICE.steps];if(h==='k')LANE.k(C.t,1);else if(h==='s')LANE.s(C.t,1);else if(h==='h'&&!pat.h&&!pat.r)LANE.h(C.t,.8);
+  if(C.sb%4===0&&C.p===0)LANE.c(C.t,.7);};
 PART.vmel=(pt,C)=>{if(!VOICE||!VOICE.notesAt)return;for(const nt of VOICE.notesAt[(C.sb*C.n+C.p)%VOICE.steps]||[])play(pt.i,C.t,dm(nt.deg,40),nt.len*C.s*.95,pt.v||.4,{});};
 // ---- recording ----
 async function vStart(){
@@ -1796,9 +1798,21 @@ async function vStart(){
 }
 function vStop(){if(!VS.rec)return;cancelAnimationFrame(VS.raf);VS.rec.stop();VS.stream.getTracks().forEach(t=>t.stop());VS.rec=null;$('vRec').classList.remove('on');$('vRec').querySelector('b').textContent='● Record';$('vLevel').style.width='0%';}
 async function vDone(){try{const blob=new Blob(VS.chunks);const ab=await blob.arrayBuffer();VS.buf=await ctx.decodeAudioData(ab);await vAnalyse();}catch(e){$('vMsg').textContent='Could not read the recording. Try again.';}}
+async function vUpload(file){ // a recording from your files: decoded and analysed on this device, never sent anywhere
+  if(!file)return;ensureCtx();if(E.playing)stopTransport();if(VS.rec)vStop();
+  if(file.size>40*1024*1024){$('vMsg').textContent='That file is too big. Use a short voice clip, 15 seconds or less.';return;}
+  $('vMsg').textContent='Opening your recording…';let buf;
+  try{buf=await ctx.decodeAudioData(await file.arrayBuffer());}catch(e){$('vMsg').textContent="Couldn't open that file. Try an .m4a, .mp3, .wav or .ogg voice recording.";return;}
+  const MAX=15,orig=buf.duration,long=orig>MAX+.3;
+  if(long){const n=Math.floor(MAX*buf.sampleRate),cut=ctx.createBuffer(buf.numberOfChannels,n,buf.sampleRate);for(let c=0;c<buf.numberOfChannels;c++)cut.copyToChannel(buf.getChannelData(c).subarray(0,n),c);buf=cut;}
+  VS.buf=buf;await vAnalyse();if(!VOICE)return;
+  const notes=[];if(long)notes.push(`Your clip is ${Math.round(orig)} seconds, so only the first 15 seconds were used.`);
+  if(VS.poly>.3)notes.push("Heads up: this clip sounds busy (several notes at once, like music or more than one voice). The song may not match your tune. A clip of just your voice works best.");
+  $('vMsg').textContent=notes.join(' ');}
 async function vAnalyse(){
   $('vMsg').textContent='Listening to you…';await new Promise(r=>setTimeout(r,30));
   let mn=null;try{if(WARM)await WARM;mn=await modelNotes(VS.buf);VSRC='Basic Pitch (AI model, running on your device)';}catch(e){VSRC='built-in pitch tracker';}
+  VS.poly=0;if(mn&&mn.length>3){let ov=0;mn.forEach((a,i)=>{if(mn.some((b,j)=>j!==i&&b.midi!==a.midi&&Math.min(a.t+a.dur,b.t+b.dur)-Math.max(a.t,b.t)>.08))ov++;});VS.poly=ov/mn.length;}
   VOICE=await analyseVoice(VS.buf,mn);
   if(!VOICE){$('vMsg').textContent="I couldn't hear anything clear. Try again a little louder, closer to the mic.";$('vResult').hidden=true;return;}
   $('vMsg').textContent='';newDNA(randSeed());VS.alt={};renderVoice();if(ST.mode==='voice')rebuild();if(VS.autoplay){VS.autoplay=false;playWhenReady(0);}
@@ -1834,7 +1848,7 @@ document.querySelector('.tab[data-mode=voice]').addEventListener('click',()=>set
 $('vSingle').onchange=()=>{VS.single=$('vSingle').checked;if(E.playing)stopTransport();rebuild();};
 $('vDownload').onclick=()=>downloadSong($('vDownload'));
 $('vAnother').onclick=()=>{if(E.playing)stopTransport();const k=DNA.key;newDNA(randSeed());DNA.key=k;VS.alt={};rebuild();};
-$('vRec').onclick=vStart;$('vAgain').onclick=vStart;$('vDemo').onclick=vDemo;$('vPlay').onclick=vPlayback;renderVGenres();
+$('vRec').onclick=vStart;$('vAgain').onclick=vStart;$('vDemo').onclick=vDemo;$('vFile').onchange=e=>{const f=e.target.files[0];e.target.value='';vUpload(f);};$('vPlay').onclick=vPlayback;renderVGenres();
 /* ======================= guided first song (tour) ======================= */
 const TITLE={bm:[['Frost','Ash','Hollow','Grave','Winter','Iron','Black'],['Throne','Forest','Hymn','Pyre','Oath','Night','Crown']],abm:[['Fading','Distant','Pale','Silent','Burning','Last'],['Dawn','Horizon','Light','Sky','Shore','Winter']],
  prog:[['Fractal','Prism','Orbit','Parallax','Vector','Lucid'],['Mind','Theory','Machine','Signal','Dream','Code']],mcore:[['Broken','Rising','Fallen','Never','Wolves','Ashes'],['Again','Within','Forever','Today','Tomorrow','Alone']],
